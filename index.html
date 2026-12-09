@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HEBRON LIFE</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--p:#a855f7;--p2:#7c3aed;--p3:#3b0764;--hot:#ff3d6e;--gold:#fbbf24;--bg:#07030d;--ink:#f5f3ff}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:"Helvetica Neue",Arial,sans-serif}
+canvas#gl{position:fixed;inset:0;display:block}
+.disp{font-family:Impact,"Arial Black","Haettenschweiler",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 62%,rgba(4,0,10,.45) 100%)}
+#alarm{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 130px 26px var(--hot);opacity:0;transition:opacity .2s}
+#hurt{position:fixed;inset:0;pointer-events:none;background:rgba(255,30,60,.2);opacity:0;transition:opacity .25s}
+.panel{background:rgba(8,4,16,.72);border:1px solid rgba(168,85,247,.5);padding:10px 14px}
+#clock{position:absolute;top:16px;left:18px;min-width:230px}
+#clock .d{font-size:14px;color:#d8b4fe}
+#clock .t{font-size:50px;line-height:1;text-shadow:3px 3px 0 #000}
+#money{font-size:26px;color:#86efac;margin-top:6px;text-shadow:2px 2px 0 #000}
+#status{font-size:13px;margin-top:2px;color:var(--gold);letter-spacing:.1em}
+#attrs{font-size:12px;margin-top:3px;color:#e9d5ff;letter-spacing:.08em;max-width:290px}
+#tags{margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;max-width:280px}
+.tag{font-size:10px;font-weight:700;padding:3px 6px;border:1px solid var(--p);color:#e9d5ff;background:rgba(0,0,0,.6);letter-spacing:.08em}
+.tag.bad{border-color:var(--hot);color:#fff;background:var(--hot)}
+.tag.good{border-color:#f9a8d4;color:#000;background:#f9a8d4}
+#obj{position:absolute;top:16px;left:50%;transform:translateX(-50%);text-align:center;min-width:440px}
+#obj .a{font-size:11px;color:#d8b4fe;letter-spacing:.3em}
+#obj .b{font-size:24px;text-shadow:2px 2px 0 #000}
+#obj .c{font-size:13px;color:#e9d5ff}
+#obj .c.urgent{color:#fda4af;font-weight:700}
+#right{position:absolute;top:16px;right:18px;text-align:right;width:270px}
+#stars{font-size:28px;letter-spacing:4px;color:rgba(255,255,255,.18);text-shadow:2px 2px 0 #000}
+#stars b{color:var(--gold);text-shadow:0 0 12px var(--gold),2px 2px 0 #000}
+#attn{font-size:12px;color:#d8b4fe;margin-top:4px;letter-spacing:.2em}
+#attv{font-size:40px;line-height:1;text-shadow:3px 3px 0 #000}
+#attbar{position:relative;height:10px;background:#150b22;border:1px solid var(--p3);margin-top:6px}
+#attbar i{position:absolute;left:0;top:0;bottom:0;display:block}
+#attmax{background:#6d28d9;opacity:.7}#attcur{background:var(--p)}
+#attbar u{position:absolute;left:75%;top:-4px;bottom:-4px;width:2px;background:#fff}
+#attsub{font-size:11px;color:#e9d5ff;margin-top:5px;line-height:1.5}
+#forms{margin-top:8px;font-size:14px}
+#forms span{display:inline-block;width:18px;height:24px;border:2px solid var(--p);margin-left:5px;vertical-align:middle;background:rgba(0,0,0,.5)}
+#forms span.on{background:var(--hot);border-color:#fff}
+#bars{position:absolute;left:222px;bottom:20px;width:230px}
+.bar{margin-top:6px}.bar label{font-size:10px;letter-spacing:.2em;color:#f5f3ff;display:block;margin-bottom:2px;text-shadow:1px 1px 0 #000}
+.bar div{height:9px;background:#150b22;border:1px solid #000}.bar i{display:block;height:100%;background:var(--p)}
+#bH i{background:#ef4444}#bM i{background:#f472b6}#bE i{background:#f59e0b}#bS i{background:#22d3ee}
+.bar.low label{color:#fda4af}
+#mini{position:absolute;left:18px;bottom:20px;width:190px;height:190px;border:2px solid var(--p);background:#000;box-shadow:0 0 18px rgba(0,0,0,.6)}
+#prompt{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);font-size:19px;background:rgba(8,4,16,.85);border:1px solid var(--p);padding:8px 16px;display:none;white-space:nowrap}
+#prompt b{color:#000;background:var(--p);padding:0 7px;margin:0 8px 0 0}
+#prompt b+span{margin-right:16px}
+#toasts{position:absolute;right:18px;bottom:20px;width:370px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.toast{background:rgba(8,4,16,.88);border-left:4px solid var(--p);padding:8px 12px;font-size:13px;line-height:1.35;animation:tin .25s}
+.toast.bad{border-color:var(--hot)}.toast.good{border-color:#86efac}
+@keyframes tin{from{transform:translateX(40px);opacity:0}}
+#help{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.12em;color:#fff;opacity:.75;text-shadow:1px 1px 0 #000;white-space:nowrap}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,1,10,.7);z-index:10}
+.box{width:min(640px,92vw);max-height:92vh;overflow:auto;background:#0e0718;border:2px solid var(--p);box-shadow:0 0 60px rgba(124,58,237,.45),8px 8px 0 #000;padding:24px 28px}
+.box h2{font-size:28px;color:#d8b4fe;margin-bottom:10px;text-shadow:2px 2px 0 #000}
+.box p{font-size:15px;line-height:1.5;white-space:pre-line;color:#ede9fe}
+.btns{display:flex;flex-direction:column;gap:7px;margin-top:16px}
+button{pointer-events:auto;cursor:pointer;font:inherit;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.06em;text-transform:uppercase;font-size:16px;text-align:left;color:var(--ink);background:#1f0f36;border:1px solid var(--p2);padding:9px 14px}
+button:hover{background:var(--p);color:#000}
+button small{display:block;font-family:"Helvetica Neue",Arial,sans-serif;text-transform:none;letter-spacing:0;font-size:12px;opacity:.8;margin-top:2px}
+#sess{flex-direction:column;background:rgba(3,0,8,.9)}
+#sessL{font-size:48px;color:#d8b4fe}
+#sessS{font-size:15px;color:#e9d5ff;margin-top:8px;max-width:560px;text-align:center;line-height:1.5}
+#sessT{font-size:30px;margin-top:18px}
+#sessB{width:420px;height:6px;background:#1a0b2e;margin-top:14px}#sessB i{display:block;height:100%;background:var(--p)}
+#qte{display:none;margin-top:30px;text-align:center}
+#qte .k{display:inline-block;font-size:90px;width:130px;height:130px;line-height:126px;border:4px solid var(--hot);color:var(--hot);box-shadow:0 0 50px var(--hot);animation:pulse .35s infinite alternate}
+#qte .m{margin-top:14px;font-size:16px;color:var(--hot);letter-spacing:.2em}
+#qteB{width:300px;height:8px;background:#1a0b2e;margin:12px auto 0}#qteB i{display:block;height:100%;background:var(--hot)}
+@keyframes pulse{to{transform:scale(1.08)}}
+#title{display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,rgba(42,13,74,.45) 0%,rgba(7,3,13,.82) 75%)}
+#logo{font-size:min(14vw,140px);line-height:.85;font-style:italic;color:#000;-webkit-text-stroke:3px var(--p);text-shadow:6px 6px 0 var(--p3),0 0 60px var(--p2);transform:skewY(-4deg);text-align:center}
+#logo span{display:block;color:var(--p);-webkit-text-stroke:0}
+#tagl{margin-top:30px;font-size:14px;letter-spacing:.35em;color:#e9d5ff;text-align:center}
+#title .btns{width:min(480px,90vw);margin-top:26px}
+#s2{display:none}
+#fine{margin-top:18px;font-size:11px;color:#c4b5fd;max-width:640px;text-align:center;line-height:1.6}
+#end{flex-direction:column;backdrop-filter:grayscale(1) contrast(1.2)}
+#endT{font-size:min(13vw,130px);font-style:italic;color:var(--hot);text-shadow:6px 6px 0 #000;transform:skewY(-4deg);text-align:center;line-height:.9}
+#endP{margin-top:30px;max-width:580px;text-align:center;font-size:16px;line-height:1.6;white-space:pre-line;background:rgba(0,0,0,.6);padding:14px}
+#end button{margin-top:22px}
+#book .box{width:min(740px,94vw)}
+#book li{margin:6px 0 6px 18px;font-size:14px;line-height:1.4;color:#ede9fe}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vig"></div><div id="alarm"></div><div id="hurt"></div>
+
+<div id="hud">
+  <div id="clock" class="panel"><div class="d disp" id="cd"></div><div class="t disp" id="ct"></div>
+    <div id="money" class="disp"></div><div id="status" class="disp"></div><div id="attrs" class="disp"></div><div id="tags"></div></div>
+  <div id="obj" class="panel"><div class="a disp">CURRENT OBLIGATION</div><div class="b disp" id="ob"></div><div class="c" id="oc"></div></div>
+  <div id="right" class="panel">
+    <div id="stars"></div>
+    <div id="attn" class="disp">BANKED ATTENDANCE</div>
+    <div id="attv" class="disp"></div>
+    <div id="attbar"><i id="attmax"></i><i id="attcur"></i><u></u></div>
+    <div id="attsub"></div>
+    <div id="forms" class="disp"></div>
+  </div>
+  <canvas id="mini" width="190" height="190"></canvas>
+  <div id="bars">
+    <div class="bar" id="bH"><label>HEALTH</label><div><i></i></div></div>
+    <div class="bar" id="bM"><label>STATE OF MIND</label><div><i></i></div></div>
+    <div class="bar" id="bE"><label>ENERGY</label><div><i></i></div></div>
+    <div class="bar" id="bS"><label>STAMINA</label><div><i></i></div></div>
+    <div class="bar" id="bG"><label>GROOMING (HAIR / BEARD)</label><div><i></i></div></div>
+  </div>
+  <div id="prompt" class="disp"></div>
+  <div id="toasts"></div>
+  <div id="help">WASD MOVE · SHIFT SPRINT · MOUSE LOOK · F PUNCH · G KICK · R GRAB · SPACE BLOCK · Q PICK UP · T THROW · E TALK / ENTER / DRIVE · H HANDBOOK</div>
+</div>
+
+<div class="screen" id="sess">
+  <div id="sessL" class="disp"></div><div id="sessS"></div><div id="sessT" class="disp"></div><div id="sessB"><i></i></div>
+  <div id="qte"><div class="k disp" id="qteK"></div><div class="m disp">YOU ARE DOZING — PRESS THE KEY</div><div id="qteB"><i></i></div></div>
+</div>
+
+<div class="screen" id="modal"><div class="box"><h2 class="disp" id="mT"></h2><p id="mP"></p><div class="btns" id="mB"></div></div></div>
+
+<div class="screen" id="book"><div class="box"><h2 class="disp">Student Handbook</h2>
+<ul>
+<li><b>75% or nothing.</b> Below 75% class attendance for the semester, you do not write exams. Straight Fs.</li>
+<li><b>Chapel</b> is Tuesday and Thursday, doors lock 07:00. <b>Roll call</b> is every night 21:00–21:30 at your hall. Miss either one and that whole week of class attendance is erased.</li>
+<li><b>Classes</b> are 09:00 and 13:00 at the lecture theatre. No ID card, no entry.</li>
+<li><b>MSS</b> (black uniform, red beret) and <b>Student Council</b> (purple sash) will come for you every time they see you. The cone on the ground is what they can see. Stay out of it, or deal with them.</li>
+<li>When stopped you can comply, plead, settle them with money, pull rank if your status is high enough, or punch.</li>
+<li><b>Wanted stars.</b> Running or fighting raises them. More stars, more officers, faster officers. Break line of sight and stay hidden to lose them.</li>
+<li><b>Hit an official and get caught: EXPELLED.</b> Three offence forms: suspended. Both end the game.</li>
+<li><b>Attributes:</b> Strength (train at the pitch), Agility (run, or sprint laps), Intelligence (classes and the library). Your state of mind drops every time the system leans on you. If it hits zero, you snap.</li>
+<li><b>Weapons:</b> planks, bottles, brooms and belts lie around. Q picks up, T throws. An official seeing one in your hand is an offence.</li>
+<li><b>Cars:</b> E takes a parked staff car, or throws a lecturer out of a moving one. Students are not permitted to drive, so expect stars, and MSS coming after you in their white box. Space is the handbrake. The gate is only sheet metal.</li>
+<li><b>People come to you:</b> students walk up with deals, debts, jobs, threats and invitations. The Big Boys, Hall Boys and Fellowship each give something if they let you in.</li>
+<li><b>Work:</b> wash plates at the cafeteria or tutor at the library for money.</li>
+<li><b>Fighting:</b> F punch, G kick, R grab and slam, Space block. Anyone can be fought. Some fight back, some run and report you, some have friends. Do not touch a big man's child unless you are ready.</li>
+<li><b>Status</b> comes from reputation, money and whose child you are. It decides who talks to you, who you can toast, and whether officials back down.</li>
+<li><b>People:</b> walk up and press E to gist, borrow, toast or insult. A girlfriend raises your status but needs attention. After 19:00 you do not stand near the opposite sex.</li>
+<li><b>Money:</b> allowance lands every Monday. Food, haircuts, fines, fees and settlements all cost.</li>
+<li>Some mornings there is no light or no water. The timetable does not change.</li>
+</ul><div class="btns"><button id="bookX">Close</button></div></div></div>
+
+<div class="screen" id="end"><div id="endT" class="disp"></div><div id="endP"></div><button id="again">Start over</button></div>
+
+<div class="screen" id="title">
+  <div id="logo" class="disp">Hebron<span>Life</span></div>
+  <div id="tagl" class="disp">Attendance is the only currency</div>
+  <div class="btns" id="s1">
+    <button data-w="4">Short semester — 4 weeks<small>One erased week and you need a perfect record to survive.</small></button>
+    <button data-w="10">Full semester — 10 weeks<small>The real thing. Three erased weeks and it's over.</small></button>
+  </div>
+  <div class="btns" id="s2">
+    <button data-bg="0">Scholarship kid<small>₦8,000 · ₦5,000 a week · nobody knows your name. Hard.</small></button>
+    <button data-bg="1">Regular student<small>₦30,000 · ₦15,000 a week · your parents are managing.</small></button>
+    <button data-bg="2">Big man's child<small>₦250,000 · ₦80,000 a week · your surname opens doors. Officials think twice.</small></button>
+  </div>
+  <div id="fine">WASD move · Shift sprint · Mouse look (click the game) · F punch · G kick · R grab · Space block · Q pick up · T throw · E talk / enter / drive · H handbook<br>A work of satire. Characters and events are fictional.</div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
