@@ -182,38 +182,50 @@ const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 90, 20, 1, tr
 beacon.position.y = 45; scene.add(beacon);
 
 // ---------- characters
-const CM = {}, cmat = c => CM[c] || (CM[c] = std(c));
+const CM = {}, cmat = c => CM[c] || (CM[c] = new THREE.MeshStandardMaterial({ color: c, roughness: .78 }));
+const lathe = pts => new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), 16);
+const cyl = (rt, rb, len) => new THREE.CylinderGeometry(rt, rb, len, 10).translate(0, -len / 2, 0);
 const G = {
-  torso: new THREE.CapsuleGeometry(.27, .42, 4, 10), hips: new THREE.SphereGeometry(.27, 10, 8), head: new THREE.SphereGeometry(.26, 14, 12), neck: new THREE.CylinderGeometry(.09, .1, .16, 8),
-  upArm: new THREE.CapsuleGeometry(.085, .26, 3, 8).translate(0, -.2, 0), foreArm: new THREE.CapsuleGeometry(.075, .24, 3, 8).translate(0, -.18, 0), hand: new THREE.SphereGeometry(.1, 8, 6),
-  thigh: new THREE.CapsuleGeometry(.12, .3, 3, 8).translate(0, -.24, 0), shin: new THREE.CapsuleGeometry(.1, .3, 3, 8).translate(0, -.23, 0), foot: new THREE.BoxGeometry(.17, .12, .34),
-  hair: new THREE.SphereGeometry(.275, 12, 8, 0, Math.PI * 2, 0, Math.PI * .5), bun: new THREE.SphereGeometry(.16, 8, 6), eye: new THREE.SphereGeometry(.036, 6, 5), beret: new THREE.SphereGeometry(.29, 12, 6, 0, Math.PI * 2, 0, Math.PI * .45),
-  sash: new THREE.BoxGeometry(.95, .13, .5), skirt: new THREE.CylinderGeometry(.3, .5, .62, 10), tie: new THREE.BoxGeometry(.09, .42, .04)
+  torsoM: lathe([[0, -.03], [.17, -.03], [.18, .06], [.195, .2], [.235, .36], [.25, .45], [.21, .51], [.08, .56], [0, .56]]),
+  torsoF: lathe([[0, -.03], [.17, -.03], [.15, .08], [.155, .17], [.2, .33], [.205, .42], [.17, .5], [.07, .55], [0, .55]]),
+  pelvis: new THREE.SphereGeometry(.2, 12, 8), neck: new THREE.CylinderGeometry(.055, .068, .16, 8), head: new THREE.SphereGeometry(.15, 18, 14),
+  upArm: cyl(.07, .054, .31), foreArm: cyl(.054, .04, .27), hand: new THREE.SphereGeometry(.05, 8, 6), joint: new THREE.SphereGeometry(.078, 8, 6),
+  thigh: cyl(.108, .076, .55), shin: cyl(.074, .048, .5), foot: new THREE.BoxGeometry(.1, .08, .27),
+  hair: new THREE.SphereGeometry(.158, 14, 8, 0, Math.PI * 2, 0, Math.PI * .56), longHair: new THREE.SphereGeometry(.17, 12, 10), bun: new THREE.SphereGeometry(.085, 8, 6),
+  eyeW: new THREE.SphereGeometry(.03, 8, 6), pupil: new THREE.SphereGeometry(.015, 6, 5), nose: new THREE.ConeGeometry(.024, .06, 6), ear: new THREE.SphereGeometry(.036, 6, 5), mouth: new THREE.BoxGeometry(.075, .014, .012), brow: new THREE.BoxGeometry(.055, .013, .012),
+  beret: new THREE.SphereGeometry(.17, 12, 6, 0, Math.PI * 2, 0, Math.PI * .45), sash: new THREE.BoxGeometry(.62, .08, .36), skirt: new THREE.CylinderGeometry(.18, .3, .62, 14), tie: new THREE.BoxGeometry(.06, .34, .02), belt: new THREE.CylinderGeometry(.186, .186, .05, 14), collar: new THREE.BoxGeometry(.2, .05, .06)
 };
-const SKIN = [0x8d5a3b, 0x6e4530, 0x5c3a28, 0x7b4d33];
+const SKIN = [0x8d5a3b, 0x6e4530, 0x5c3a28, 0x7b4d33, 0x4a2e20];
 function makeChar({ shirt, pants, hat, sash, skirt, tie, female }) {
-  const g = new THREE.Group(), body = new THREE.Group(), skin = cmat(pick(SKIN)), sh = cmat(shirt), pa = cmat(pants), dark = cmat(0x0b0806), u = g.userData;
+  const g = new THREE.Group(), body = new THREE.Group(), skin = cmat(pick(SKIN)), sh = cmat(shirt), pa = cmat(pants), dark = cmat(0x0b0806), shoe = cmat(0x101012), u = g.userData;
   g.add(body); u.body = body;
   const add = (par, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); par.add(m); return m; };
   const piv = (par, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); par.add(q); return q; };
-  const up = u.upper = piv(body, 0, 1.05, 0);
-  add(up, G.torso, sh, 0, .42, 0).scale.set(female ? 1.02 : 1.14, 1, .78);
-  add(up, G.neck, skin, 0, .82, 0);
-  const head = u.head = piv(up, 0, 1.06, 0); add(head, G.head, skin, 0, 0, 0);
-  for (const ex of [-.1, .1]) { add(head, G.eye, cmat(0xffffff), ex, .03, .225).scale.set(1.5, 1.5, 1); add(head, G.eye, dark, ex, .03, .25); }
-  u.hair = add(head, G.hair, dark, 0, .02, 0);
-  if (female) { add(head, G.bun, dark, 0, .14, -.27); u.hair.scale.set(1.04, 1.15, 1.06); }
-  if (hat) { const b = add(head, G.beret, cmat(hat), .03, .07, 0); b.scale.set(1.1, .7, 1.1); b.rotation.z = -.22; u.hair.visible = false; }
-  if (tie) add(up, G.tie, cmat(tie), 0, .5, .215);
-  if (sash) add(up, G.sash, cmat(sash), 0, .42, 0).rotation.z = .85;
-  add(body, G.hips, pa, 0, 1.0, 0).scale.set(1.05, .7, .8);
-  if (skirt) add(body, G.skirt, pa, 0, .82, 0);
+  const up = u.upper = piv(body, 0, 1.3, 0);
+  add(up, female ? G.torsoF : G.torsoM, sh, 0, 0, 0).scale.set(1, 1, female ? .7 : .64);
+  add(up, G.neck, skin, 0, .6, 0);
+  if (!sash) add(up, G.collar, cmat(0xf4f4f4), 0, .535, .06);
+  const head = u.head = piv(up, 0, .58, 0);
+  add(head, G.head, skin, 0, .2, 0).scale.set(.9, 1.18, 1);
+  const face = u.face = piv(head, 0, .2, 0), wh = cmat(0xf2efe8);
+  for (const ex of [-.055, .055]) { add(face, G.eyeW, wh, ex, .02, .118).scale.set(1, .7, .5); add(face, G.pupil, dark, ex, .02, .134); add(face, G.brow, dark, ex, .062, .132); add(face, G.ear, skin, ex * 2.5, 0, 0).scale.set(.4, 1, .7); }
+  add(face, G.nose, skin, 0, -.02, .15).rotation.x = Math.PI / 2;
+  add(face, G.mouth, cmat(female ? 0x8a2f3a : 0x4a2420), 0, -.082, .132);
+  if (female) { u.hair = add(head, G.longHair, dark, 0, .2, -.035); u.hair.scale.set(1, 1.12, 1); add(head, G.bun, dark, 0, .37, -.06); add(head, G.longHair, dark, 0, .06, -.09).scale.set(.85, .9, .5); }
+  else { u.hair = add(head, G.hair, dark, 0, .2, 0); u.hair.scale.set(.93, 1.2, 1.03); }
+  if (hat) { const b = add(head, G.beret, cmat(hat), .02, .25, 0); b.scale.set(1.12, .75, 1.12); b.rotation.z = -.25; }
+  if (tie) add(up, G.tie, cmat(tie), 0, .34, female ? .145 : .158);
+  if (sash) add(up, G.sash, cmat(sash), 0, .25, 0).rotation.z = .8;
+  add(body, G.pelvis, pa, 0, 1.18, 0).scale.set(.95, .75, .68);
+  add(body, G.belt, shoe, 0, 1.28, 0).scale.set(1, 1, female ? .7 : .64);
+  if (skirt) add(body, G.skirt, pa, 0, .99, 0).scale.set(1, 1, .8);
+  const sw = female ? .225 : .262;
   for (const [k, sx] of [['L', -1], ['R', 1]]) {
-    const a = u['arm' + k] = piv(up, sx * .4, .68, 0); add(a, G.upArm, sh, 0, 0, 0);
-    const e = u['elb' + k] = piv(a, 0, -.4, 0); add(e, G.foreArm, skin, 0, 0, 0);
-    const h = u['hand' + k] = piv(e, 0, -.4, 0); add(h, G.hand, skin, 0, 0, 0);
-    const l = u['leg' + k] = piv(body, sx * .15, .98, 0); add(l, G.thigh, pa, 0, 0, 0);
-    const n = u['knee' + k] = piv(l, 0, -.48, 0); add(n, G.shin, skirt ? skin : pa, 0, 0, 0); add(n, G.foot, dark, 0, -.47, .07);
+    const a = u['arm' + k] = piv(up, sx * sw, .47, 0); add(a, G.joint, sh, 0, 0, 0); add(a, G.upArm, sh, 0, 0, 0);
+    const e = u['elb' + k] = piv(a, 0, -.31, 0); add(e, G.foreArm, female ? skin : sh, 0, 0, 0);
+    const h = u['hand' + k] = piv(e, 0, -.29, 0); add(h, G.hand, skin, 0, 0, 0).scale.set(.75, 1.25, .5);
+    const l = u['leg' + k] = piv(body, sx * .1, 1.14, 0); add(l, G.thigh, skirt ? skin : pa, 0, 0, 0);
+    const n = u['knee' + k] = piv(l, 0, -.55, 0); add(n, G.shin, skirt ? skin : pa, 0, 0, 0); add(n, G.foot, shoe, 0, -.52, .06);
   }
   scene.add(g); return g;
 }
@@ -221,11 +233,11 @@ function pose(e, moving) {
   const u = e.g.userData, now = performance.now(), down = e.state === 'ko' || e.stun > 0;
   e.g.position.set(e.x, 0, e.z); e.g.rotation.set(0, e.rot, 0);
   const f = e.flash > 0 ? 1.1 : 1; e.g.scale.set(f, f, f);
-  let bx = 0, by = 0, upx = 0, upy = 0, aL = 0, aR = 0, eL = .12, eR = .12, lL = 0, lR = 0, kL = 0, kR = 0, zA = .06, hd = 0;
+  let bx = 0, by = 0, upx = 0, upy = 0, aL = 0, aR = 0, eL = .12, eR = .12, lL = 0, lR = 0, kL = 0, kR = 0, zA = .1, hd = 0;
   if (down) {
     if (!e.wasDown) { e.wasDown = true; e.downAt = now; }
     let k = Math.min(1, (now - e.downAt) / 280); if (e.state !== 'ko' && e.stun < .5) k = Math.min(k, e.stun / .5);
-    bx = -Math.PI / 2 * k; by = .26 * k; zA = 1.15 * k; lL = -.3 * k; lR = .15 * k; kL = .7 * k; eL = .7; eR = .3; hd = -.3 * k;
+    bx = -Math.PI / 2 * k; by = .14 * k; zA = 1.15 * k; lL = -.3 * k; lR = .15 * k; kL = .7 * k; eL = .7; eR = .3; hd = -.3 * k;
   } else {
     e.wasDown = false;
     const sp = moving ? (e.fast ? 1 : .6) : 0, s = Math.sin(e.phase) * sp, c = Math.cos(e.phase) * sp;
@@ -257,9 +269,9 @@ const SHIRTS = [0xffffff, 0xcfe3f7, 0xf7d6e0, 0xe8f0c8, 0xd9d2e9, 0xbfd8d2, 0xf2
 function mk(kind, o, list, nodeSet) {
   const set = nodeSet || NODES.map((_, k) => k), ni = pick(set);
   const e = { kind, ...o, x: NODES[ni][0] + rand(-3, 3), z: NODES[ni][1] + rand(-3, 3), rot: rand(0, 6), phase: rand(0, 6), node: ni, set: nodeSet, state: o.reserve ? 'off' : 'patrol', cool: 0, lost: 0, stuck: 0, atk: 0, wind: 0, swing: 0, flash: 0, idle: 0, hp: o.max, g: makeChar(o) };
-  e.bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff3344, depthTest: false, fog: false })); e.bar.position.y = 2.75; e.bar.visible = false; e.g.add(e.bar);
+  e.bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xff3344, depthTest: false, fog: false })); e.bar.position.y = 2.5; e.bar.visible = false; e.g.add(e.bar);
   if (o.range) { e.cone = cone(o.range, o.half, o.coneColor); e.g.add(e.cone); }
-  e.tag = label(o.tag, .24, o.tagColor, o.tagBg); e.tag.position.y = 3.15; e.g.add(e.tag);
+  e.tag = label(o.tag, .24, o.tagColor, o.tagBg); e.tag.position.y = 2.82; e.g.add(e.tag);
   if (o.reserve) e.g.visible = false;
   list.push(e); ALL.push(e); return e;
 }
@@ -325,7 +337,7 @@ const active = e => e.state !== 'off' && e.state !== 'ko';
 
 // ---------- game state
 const S = { started: false, paused: true, over: false, session: null };
-const keys = {};
+const keys = {}, joy = { on: false, x: 0, y: 0 };
 const BG = [{ name: 'Scholarship kid', money: 8000, allow: 5000, base: 0 }, { name: 'Regular student', money: 30000, allow: 15000, base: 10 }, { name: "Big man's child", money: 250000, allow: 80000, base: 45 }];
 const TIERS = ['NOBODY', 'KNOWN FACE', 'BIG BOY', 'UNTOUCHABLE'];
 const status = () => Math.round(clamp(S.bg.base + S.rep + Math.min(30, S.money / 10000) + (S.clique === 'BIG BOYS' ? 15 : 0), 0, 100));
@@ -346,7 +358,7 @@ function joinClique(c) {
 function newGame(weeks, bg) {
   Object.assign(S, { started: true, over: false, paused: false, session: null, weeks, bg: BG[bg], money: BG[bg].money, rep: 0, hp: 100, week: 0, day: 0, t: 345, forms: 0, heat: 0, peak: 0, assault: false, unseen: 0, ping: 0, known: { x: 0, z: 0 }, energy: 100, stamina: 100, groom: 82, hasID: true, hasPhone: true, unkempt: false, noLight: false, noWater: false, grace: 0, sprinting: false, nearGirl: false, girlWarn: 0, gateWarn: 0, atkCd: 0, gf: null, gifts: 0, hurt: 0, str: 50, agi: 50, int: 50, mind: 80, weapon: null, car: null, clique: null, evT: 50, job: null, rage: 0, seenCd: 0, nearCar: null, nearItem: null, today: [], log: Array.from({ length: weeks }, () => ({ classes: 0, void: false, why: '' })) });
   for (const n of npcs) n.rel = 0;
-  $('title').style.display = 'none'; $('end').style.display = 'none'; $('hud').style.display = 'block';
+  $('title').style.display = 'none'; $('end').style.display = 'none'; $('hud').style.display = 'block'; $('touch').classList.add('on');
   startDay();
 }
 function stats() {
@@ -387,6 +399,7 @@ function endGame(kind) {
     escaped: `You put your foot down and the gate folded like cardboard.\n\nNo exeat. No attendance. No exams. A stolen car and an open road.\nYou are expelled in absentia and, for the first time this semester, nobody is counting you.`,
     win: `Final attendance: ${st.pct.toFixed(0)}%. You are permitted to write your exams.\n\nThat is the whole prize. You get to sit the exams you paid for.\nYou finished as: ${TIERS[tier()]} · ${naira(S.money)} in the bank${S.gf ? ' · dating ' + S.gf.name : ''}.`
   }[kind];
+  $('touch').classList.remove('on'); joy.on = false;
   $('endT').textContent = T; $('endP').textContent = P; $('end').style.display = 'flex'; $('hud').style.display = 'none';
 }
 function addForm(why) {
@@ -490,7 +503,7 @@ function exitCar(force) {
   S.car = null; c.v = 0; player.x = c.x + Math.cos(c.rot) * 2.4; player.z = c.z - Math.sin(c.rot) * 2.4; collide(player); player.g.visible = true;
 }
 function driveUpdate(dt) {
-  const c = S.car, acc = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0), top = c.hp < 30 ? 15 : 27;
+  const c = S.car, acc = joy.on ? (Math.abs(joy.y) > .3 ? -Math.sign(joy.y) : 0) : (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), steer = joy.on ? (Math.abs(joy.x) > .3 ? -Math.sign(joy.x) : 0) : (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0), top = c.hp < 30 ? 15 : 27;
   c.v = clamp(c.v + acc * (acc * c.v < 0 ? 30 : 13) * dt, -8, top); c.v *= 1 - (keys.Space ? 2.5 : .35) * dt;
   c.rot += steer * 1.9 * dt * clamp(c.v / 7, -1, 1);
   const nx = c.x + Math.sin(c.rot) * c.v * dt, nz = c.z + Math.cos(c.rot) * c.v * dt; c.x = nx; c.z = nz; collide(c, 1.7);
@@ -868,6 +881,7 @@ function update(dt) {
   if (S.car) { driveUpdate(dt); if (S.over) return; } else {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   camYaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 2.2 * dt;
+  if (joy.on) { f = -joy.y; r = joy.x; }
   if (S.rage > 0) { S.rage -= dt; const t = ALL.filter(active).sort((a, b) => dist(a, player) - dist(b, player))[0]; if (t) { camYaw = lerpAngle(camYaw, Math.atan2(t.x - player.x, t.z - player.z), 6 * dt); f = 1; r = 0; if (dist(t, player) < 2.2) attack('punch'); } }
   const moving = f || r; S.blocking = !!keys.Space; player.block = S.blocking;
   S.sprinting = moving && !S.blocking && (keys.ShiftLeft || keys.ShiftRight || S.rage > 0) && S.stamina > 1;
@@ -884,7 +898,7 @@ function update(dt) {
   player.fast = S.sprinting; player.guard = S.atkCd > -2.5 || !!S.weapon; player.flash = Math.max(player.flash, S.hurt > .2 ? .1 : 0);
   pose(player, moving);
   }
-  const hu = player.g.userData.hair; hu.scale.y = 1 + (100 - S.groom) / 40;
+  const hu = player.g.userData.hair; const hg = 1 + (100 - S.groom) / 120; hu.scale.set(.93 * hg, 1.2 * hg * hg, 1.03 * hg);
   if (player.z > 108 && Math.abs(player.x) < 10 && S.gateWarn <= 0 && S.car) { S.gateWarn = 8; toast('The gate is only sheet metal. A car going fast enough would not even slow down.'); }
   if (player.z > 114 && Math.abs(player.x) < 10 && S.gateWarn <= 0) { S.gateWarn = 8; toast('The gate. "Where is your exeat?" Nobody leaves without a signed exeat.', true); }
   for (const c of cars) { if (c === S.car || c.wreck) continue; if (c.kind === 'mss' && !c.stolen) truck(c, dt); else if (c.moving && c.driver) traffic(c, dt); c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.rot; }
@@ -980,6 +994,7 @@ function update(dt) {
         }
       }
     }
+    e.g.userData.face.visible = d < 32;
     e.guard = e.state === 'fight' || (e.kind === 'mss' && e.state === 'chase' && violent());
     pose(e, mv);
     const hb = e.hp < e.max; e.bar.visible = hb; if (hb) e.bar.scale.set(1.3 * Math.max(.02, e.hp / e.max), .13, 1);
@@ -1083,9 +1098,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') grab();
   if (e.code === 'KeyQ') pickup();
   if (e.code === 'KeyT') throwWeapon();
-  if (e.code === 'KeyE') { if (S.car) exitCar(); else if (near) interact(near); else if (S.nearCar) enterCar(S.nearCar); else if (S.talkTo) talk(S.talkTo); }
+  if (e.code === 'KeyE') doAct();
   if (e.code === 'KeyH') { S.paused = true; document.exitPointerLock && document.exitPointerLock(); $('book').style.display = 'flex'; }
 });
+function doAct() { if (S.car) exitCar(); else if (near) interact(near); else if (S.nearCar) enterCar(S.nearCar); else if (S.talkTo) talk(S.talkTo); else if (S.nearItem || S.weapon) pickup(); }
 function closeBook() { $('book').style.display = 'none'; S.paused = false; }
 $('bookX').onclick = closeBook;
 addEventListener('keyup', e => keys[e.code] = false);
@@ -1096,10 +1112,39 @@ addEventListener('mousedown', () => drag = true); addEventListener('mouseup', ()
 addEventListener('mousemove', e => {
   if (document.pointerLockElement === $('gl') || (drag && S.started && !S.paused)) { camYaw -= e.movementX * .0032; camPitch = clamp(camPitch + e.movementY * .002, .05, 1.1); }
 });
+// ---------- touch controls
+const isTouch = matchMedia('(pointer: coarse)').matches;
+function touchOn() { document.body.classList.add('touch'); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); }
+if (isTouch || Math.min(innerWidth, innerHeight) < 520) touchOn(); addEventListener('touchstart', touchOn, { once: true, passive: true });
+const live = () => S.started && !S.over && !S.session && !S.paused;
+{
+  const pad = $('joy'), nub = $('nub'); let jid = null;
+  const move = t => { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (t.clientX - r.left - R) / R, y = (t.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = y; joy.on = l > .18; nub.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; };
+  const end = () => { jid = null; joy.on = false; joy.x = joy.y = 0; nub.style.transform = ''; };
+  pad.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; jid = t.identifier; move(t); }, { passive: false });
+  pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === jid) move(t); }, { passive: false });
+  for (const ev of ['touchend', 'touchcancel']) pad.addEventListener(ev, e => { for (const t of e.changedTouches) if (t.identifier === jid) end(); });
+  const acts = { punch: () => attack('punch'), kick: () => attack('kick'), grab, use: doAct, pick: pickup, throw: throwWeapon, book: () => { S.paused = true; $('book').style.display = 'flex'; } };
+  for (const b of document.querySelectorAll('#touch button')) {
+    const a = b.dataset.a, down = e => {
+      e.preventDefault(); if (!live()) return; beep(500, .03, 'sine', .02);
+      if (a === 'run') { keys.ShiftLeft = !keys.ShiftLeft; b.classList.toggle('held', !!keys.ShiftLeft); }
+      else if (a === 'block') { keys.Space = true; b.classList.add('held'); }
+      else acts[a]();
+    };
+    b.addEventListener('touchstart', down, { passive: false }); b.addEventListener('mousedown', down);
+    if (a === 'block') for (const ev of ['touchend', 'touchcancel', 'mouseup', 'mouseleave']) b.addEventListener(ev, () => { keys.Space = false; b.classList.remove('held'); });
+  }
+  let lid = null, lx = 0, ly = 0;
+  $('gl').addEventListener('touchstart', e => { const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: true });
+  $('gl').addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === lid) { if (live()) { camYaw -= (t.clientX - lx) * .007; camPitch = clamp(camPitch + (t.clientY - ly) * .004, .05, 1.1); } lx = t.clientX; ly = t.clientY; } }, { passive: false });
+  $('prompt').addEventListener('touchstart', e => { e.preventDefault(); if (live()) doAct(); }, { passive: false });
+  $('qteK').addEventListener('touchstart', e => { e.preventDefault(); if (S.session && S.session.q) { S.session.q = null; $('qte').style.display = 'none'; beep(660, .1); } }, { passive: false });
+}
 let pendingWeeks = 4;
-for (const b of document.querySelectorAll('#s1 button')) b.onclick = () => { beep(220, .2); pendingWeeks = +b.dataset.w; $('s1').style.display = 'none'; $('s2').style.display = 'flex'; };
+for (const b of document.querySelectorAll('#s1 button')) b.onclick = () => { beep(220, .2); pendingWeeks = +b.dataset.w; $('s1').style.setProperty('display', 'none', 'important'); $('s2').style.setProperty('display', document.body.classList.contains('touch') ? 'grid' : 'flex', 'important'); };
 for (const b of document.querySelectorAll('#s2 button')) b.onclick = () => { beep(330, .2); newGame(pendingWeeks, +b.dataset.bg); };
-$('again').onclick = () => { $('end').style.display = 'none'; S.started = false; $('s1').style.display = 'flex'; $('s2').style.display = 'none'; $('title').style.display = 'flex'; };
+$('again').onclick = () => { $('end').style.display = 'none'; S.started = false; $('s1').style.removeProperty('display'); $('s2').style.removeProperty('display'); $('title').style.display = 'flex'; };
 $('title').style.display = 'flex';
 
 let last = performance.now();
