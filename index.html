@@ -5,6 +5,8 @@
 <title>HEBRON LIFE</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Hebron Life"><meta name="theme-color" content="#07030d">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--p:#a855f7;--p2:#7c3aed;--p3:#3b0764;--hot:#ff3d6e;--gold:#fbbf24;--bg:#07030d;--ink:#f5f3ff}
 *{box-sizing:border-box;margin:0;padding:0;user-select:none}
@@ -153,6 +155,12 @@ body.touch #sessS{font-size:12px}
 body.touch #qte{margin-top:10px}
 body.touch #qte .k{width:90px;height:90px;line-height:86px;font-size:56px}
 @media (orientation:portrait){body.touch #rot{display:flex}}
+.instB{display:none;margin-top:14px;text-align:center;background:var(--p);color:#000;border-color:#fff;font-weight:700;letter-spacing:.06em}
+.instB.show{display:inline-block}
+body.touch .instB{margin-top:8px}
+#rot{flex-direction:column}
+#inst{z-index:60}
+#inst ol{margin:8px 0 0 20px;font-size:14px;line-height:1.7;color:#e9d5ff}
 </style>
 </head>
 <body>
@@ -193,7 +201,8 @@ body.touch #qte .k{width:90px;height:90px;line-height:86px;font-size:56px}
     <button data-a="run">RUN</button><span></span><button data-a="punch" class="big">PUNCH</button>
   </div>
 </div>
-<div id="rot" class="disp">Turn your phone sideways to play</div>
+<div id="rot"><div class="disp">Turn your phone sideways to play</div><button class="instB">⬇ INSTALL APP — PLAY FULL SCREEN</button></div>
+<div class="screen" id="inst"><div class="box"><h2 class="disp">Install Hebron Life</h2><p id="instP"></p><ol id="instL"></ol><div class="btns"><button id="instX">Got it</button></div></div></div>
 
 <div class="screen" id="sess">
   <div id="sessL" class="disp"></div><div id="sessS"></div><div id="sessT" class="disp"></div><div id="sessB"><i></i></div>
@@ -237,9 +246,34 @@ body.touch #qte .k{width:90px;height:90px;line-height:86px;font-size:56px}
     <button data-bg="1">Regular student<small>₦30,000 · ₦15,000 a week · your parents are managing.</small></button>
     <button data-bg="2">Big man's child<small>₦250,000 · ₦80,000 a week · your surname opens doors. Officials think twice.</small></button>
   </div>
+  <button class="instB">⬇ INSTALL APP — PLAY FULL SCREEN</button>
   <div id="fine">WASD move · Shift sprint · Mouse look (click the game) · F punch · G kick · R grab · Space block · Q pick up · T throw · E talk / enter / drive · H handbook<br>A work of satire. Characters and events are fictional.</div>
 </div>
 
+<script>
+// Install as an app (home-screen icon, full screen, no browser bars)
+(() => {
+  const btns = document.querySelectorAll('.instB'), $ = id => document.getElementById(id), ua = navigator.userAgent;
+  const installed = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const touch = matchMedia('(pointer: coarse)').matches;
+  let deferred = null;
+  const show = on => btns.forEach(b => b.classList.toggle('show', on));
+  if (!installed() && touch) show(true);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!installed()) show(true); });
+  addEventListener('appinstalled', () => { deferred = null; show(false); });
+  const help = () => {
+    $('instP').textContent = ios ? 'On iPhone the app is added from the Share menu:' : 'Your browser adds the app from its menu:';
+    $('instL').innerHTML = (ios
+      ? ['Tap the Share button (the square with an arrow) in the browser bar', 'Scroll down and tap "Add to Home Screen"', 'Tap "Add", then open Hebron Life from your home screen']
+      : ['Open the browser menu (⋮ or ≡)', 'Tap "Install app" or "Add to Home screen"', 'Open Hebron Life from your home screen']).map(t => '<li>' + t + '</li>').join('');
+    $('inst').style.display = 'flex';
+  };
+  btns.forEach(b => b.onclick = async () => { if (!deferred) return help(); deferred.prompt(); const r = await deferred.userChoice; deferred = null; if (r.outcome === 'accepted') show(false); });
+  $('instX').onclick = () => $('inst').style.display = 'none';
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+})();
+</script>
 <script type="module" src="game.js"></script>
 </body>
 </html>

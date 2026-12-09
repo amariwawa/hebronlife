@@ -1143,7 +1143,8 @@ const live = () => S.started && !S.over && !S.session && !S.paused;
 }
 let pendingWeeks = 4;
 for (const b of document.querySelectorAll('#s1 button')) b.onclick = () => { beep(220, .2); pendingWeeks = +b.dataset.w; $('s1').style.setProperty('display', 'none', 'important'); $('s2').style.setProperty('display', document.body.classList.contains('touch') ? 'grid' : 'flex', 'important'); };
-for (const b of document.querySelectorAll('#s2 button')) b.onclick = () => { beep(330, .2); newGame(pendingWeeks, +b.dataset.bg); };
+const goFull = () => { const el = document.documentElement; if (!document.body.classList.contains('touch') || document.fullscreenElement || !el.requestFullscreen) return; el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); };
+for (const b of document.querySelectorAll('#s2 button')) b.onclick = () => { beep(330, .2); goFull(); newGame(pendingWeeks, +b.dataset.bg); };
 $('again').onclick = () => { $('end').style.display = 'none'; S.started = false; $('s1').style.removeProperty('display'); $('s2').style.removeProperty('display'); $('title').style.display = 'flex'; };
 $('title').style.display = 'flex';
 
